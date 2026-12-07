@@ -25,6 +25,24 @@ public final class ImageManager {
         return bitmap;
     }
 
+    public Bitmap sprite(Sprite sprite) {
+        return get(switch (sprite) {
+            case HERO -> R.drawable.hero;
+            case MOB -> R.drawable.mob;
+            case ELITE -> R.drawable.elite;
+            case ELITE_PLUS -> R.drawable.elite_plus;
+            case ELITE_PRO -> R.drawable.elite_pro;
+            case BOSS -> R.drawable.boss;
+            case HERO_BULLET -> R.drawable.bullet_hero;
+            case ENEMY_BULLET -> R.drawable.bullet_enemy;
+            case BLOOD -> R.drawable.prop_blood;
+            case BOMB -> R.drawable.prop_bomb;
+            case FIRE -> R.drawable.prop_bullet;
+            case FIRE_PLUS -> R.drawable.prop_bullet_plus;
+            case FREEZE -> R.drawable.prop_freeze;
+        });
+    }
+
     public void preload() {
         int[] ids = {R.drawable.bg, R.drawable.bg2, R.drawable.bg3, R.drawable.hero,
                 R.drawable.mob, R.drawable.elite, R.drawable.elite_plus, R.drawable.elite_pro,

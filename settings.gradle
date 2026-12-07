@@ -7,3 +7,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = 'AircraftWar2026'
 include ':app'
+include ':core', ':server'

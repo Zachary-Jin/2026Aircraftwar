@@ -8,20 +8,34 @@ import android.graphics.Paint;
 import android.os.SystemClock;
 import android.view.SurfaceHolder;
 import android.view.SurfaceView;
+import android.view.MotionEvent;
+import android.graphics.Point;
+import java.util.concurrent.atomic.AtomicReference;
 
 import edu.hitsz.aircraftwar.R;
 
 /** Surface 的生命期决定绘制线程的生命期，每个战斗帧对应 40 毫秒。 */
 public final class BaseGame extends SurfaceView implements SurfaceHolder.Callback, Runnable {
-    static final int WIDTH = 512;
-    static final int HEIGHT = 768;
+    private static final int WIDTH = Battlefield.WIDTH;
+    private static final int HEIGHT = Battlefield.HEIGHT;
+    private final Game game;
+    private final int background;
+    private final AtomicReference<Point> target = new AtomicReference<>();
+    private volatile boolean active = true;
+    private BattleFrame frame;
     private final ImageManager images;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private volatile boolean running;
     private Thread thread;
 
-    public BaseGame(Context context) {
+    public BaseGame(Context context, Difficulty difficulty) {
         super(context);
+        game = Game.create(difficulty, System.nanoTime());
+        background = switch (difficulty) {
+            case EASY -> R.drawable.bg;
+            case NORMAL -> R.drawable.bg2;
+            case HARD -> R.drawable.bg3;
+        };
         images = new ImageManager(getResources());
         images.preload();
         getHolder().addCallback(this);
@@ -56,6 +70,15 @@ public final class BaseGame extends SurfaceView implements SurfaceHolder.Callbac
     public void run() {
         while (running) {
             long start = SystemClock.uptimeMillis();
+            if (!active) {
+                SystemClock.sleep(Battlefield.STEP_MS);
+                continue;
+            }
+            if (frame == null || frame.result() == null) {
+                Point point = target.getAndSet(null);
+                if (point != null) game.moveHero(point.x, point.y);
+                frame = game.step();
+            }
             Canvas canvas = getHolder().lockCanvas();
             if (canvas != null) {
                 try {
@@ -64,8 +87,24 @@ public final class BaseGame extends SurfaceView implements SurfaceHolder.Callbac
                     getHolder().unlockCanvasAndPost(canvas);
                 }
             }
-            SystemClock.sleep(Math.max(1, 40 - (SystemClock.uptimeMillis() - start)));
+            SystemClock.sleep(Math.max(1, Battlefield.STEP_MS - (SystemClock.uptimeMillis() - start)));
         }
+    }
+
+    public void setActive(boolean active) { this.active = active; }
+
+    @Override
+    public boolean onTouchEvent(MotionEvent event) {
+        if (event.getActionMasked() == MotionEvent.ACTION_DOWN
+                || event.getActionMasked() == MotionEvent.ACTION_MOVE) {
+            float zoom = scale(getWidth(), getHeight());
+            if (zoom > 0) {
+                int x = Math.round((event.getX() - (getWidth() - WIDTH * zoom) / 2) / zoom);
+                int y = Math.round((event.getY() - (getHeight() - HEIGHT * zoom) / 2) / zoom);
+                target.set(new Point(x, y));
+            }
+        }
+        return true;
     }
 
     private static float scale(int width, int height) {
@@ -80,10 +119,22 @@ public final class BaseGame extends SurfaceView implements SurfaceHolder.Callbac
                 (canvas.getHeight() - HEIGHT * zoom) / 2);
         canvas.scale(zoom, zoom);
         canvas.clipRect(0, 0, WIDTH, HEIGHT);
-        canvas.drawBitmap(images.get(R.drawable.bg), 0, 0, paint);
-        Bitmap hero = images.get(R.drawable.hero);
-        canvas.drawBitmap(hero, (WIDTH - hero.getWidth()) / 2f,
-                HEIGHT - 1.5f * hero.getHeight(), paint);
+        Bitmap map = images.get(background);
+        canvas.drawBitmap(map, 0, frame.scroll() - HEIGHT, paint);
+        canvas.drawBitmap(map, 0, frame.scroll(), paint);
+        for (BattleFrame.Item item : frame.items()) {
+            Bitmap bitmap = images.sprite(item.sprite());
+            canvas.drawBitmap(bitmap, item.x() - bitmap.getWidth() / 2f,
+                    item.y() - bitmap.getHeight() / 2f, paint);
+        }
+        paint.setColor(Color.WHITE);
+        paint.setTextSize(22);
+        paint.setShadowLayer(3, 1, 1, Color.BLACK);
+        canvas.drawText("得分 " + frame.score() + "     生命 " + frame.hp(), 14, 32, paint);
+        if (frame.result() != null) {
+            canvas.drawText("游戏结束", WIDTH / 2f - 44, HEIGHT / 2f, paint);
+        }
+        paint.clearShadowLayer();
         canvas.restore();
     }
 }

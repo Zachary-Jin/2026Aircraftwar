@@ -1,0 +1,7 @@
+plugins { id 'application' }
+
+application { mainClass = 'edu.hitsz.server.ServerApplication' }
+dependencies {
+    implementation platform('org.springframework.boot:spring-boot-dependencies:3.5.7')
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+}

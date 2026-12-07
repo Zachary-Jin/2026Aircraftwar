@@ -103,3 +103,4 @@ development.properties
 
 !gradle/wrapper/gradle-wrapper.jar
 !gradle/wrapper/gradle-wrapper.properties
+!server/src/main/resources/application.properties

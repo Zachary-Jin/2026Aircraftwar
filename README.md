@@ -15,8 +15,8 @@
 | 模块 | 当前进度 |
 | --- | --- |
 | 桌面对照基线 | 已入仓。包括三档难度、敌机与道具、音效和本地 CSV 排行榜。[固定基线 47c577c](https://github.com/Zachary-Jin/AircraftWar/tree/47c577c66776147cd3a47da75eadef87fc41e9b5) |
-| Java 战斗内核 | 五种弹道已在独立的本地迁移工程中验证，接下来将纳入本仓库。随后迁移实体、碰撞、计分和道具。 |
-| Android 客户端 | 已接入 Java Activity 和 Gradle 构建。 |
+| Java 战斗内核 | core 已接入五种弹道、实体工厂、碰撞、计分、冰冻与火力时限。 |
+| Android 客户端 | SurfaceView 按固定步长推进引擎，使用逻辑视口绘制和拖动英雄机。 |
 | 存储与网络 | 实验四采用 Room 保存本地成绩。服务端提供 HTTPS 云榜和 WebSocket 双人比分对战。 |
 
 ## Quick Start
@@ -31,6 +31,10 @@
 ```
 
 调试包输出到 `app/build/outputs/apk/debug/app-debug.apk`。
+
+### 规则测试与本地服务
+
+运行 `.\gradlew.bat :core:test` 回归碰撞、单发计分、冰冻与重开。运行 `.\gradlew.bat :server:run` 启动 Spring Boot，访问 http://127.0.0.1:8080/health 检查服务。
 
 ### 运行桌面对照基线
 
@@ -57,6 +61,10 @@ java -cp target/classes edu.hitsz.application.Main
 [比较桌面原始提交与当前 main](https://github.com/Zachary-Jin/2026Aircraftwar/compare/c11d558...main)
 
 ## 变更记录
+
+### 2026-12-08 · 实验二 4/4
+
+接入纯 Java 规则、滚屏、触控、计分与 Spring Boot。4 项 JVM 回归通过，模拟器实机画面显示战斗结束及 40 分，服务健康检查返回 up。
 
 ### 2026-12-08 · 实验二 3/4
 
