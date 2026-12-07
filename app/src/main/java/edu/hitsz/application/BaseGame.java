@@ -111,6 +111,13 @@ public final class BaseGame extends SurfaceView implements SurfaceHolder.Callbac
                 target.set(new Point(x, y));
             }
         }
+        if (event.getActionMasked() == MotionEvent.ACTION_UP) performClick();
+        return true;
+    }
+
+    @Override
+    public boolean performClick() {
+        super.performClick();
         return true;
     }
 

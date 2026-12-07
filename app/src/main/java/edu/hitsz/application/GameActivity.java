@@ -38,7 +38,7 @@ public class GameActivity extends Activity {
     private void settle() {
         startActivity(new Intent(this, ResultActivity.class)
                 .putExtra("difficulty", pending.difficulty().name()).putExtra("score", pending.score())
-                .putExtra("runId", pending.runId()).putExtra("endedReason", pending.endedReason()));
+                .putExtra("endedAt", System.currentTimeMillis()).putExtra("runId", pending.runId()).putExtra("endedReason", pending.endedReason()));
         finish();
     }
 

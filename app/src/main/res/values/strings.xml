@@ -1,0 +1,23 @@
+<resources>
+    <string name="app_name">飞机大战</string>
+    <string name="choose_level">选择难度</string>
+    <string name="easy">简单</string>
+    <string name="normal">普通</string>
+    <string name="hard">困难</string>
+    <string name="leaderboard">排行榜</string>
+    <string name="sound_setting">音乐与音效</string>
+    <string name="round_over">本局结束</string>
+    <string name="nickname_hint">玩家昵称（最多 24 个字符）</string>
+    <string name="save_score">保存成绩并查看排行榜</string>
+    <string name="replay">再来一局</string>
+    <string name="back_home">返回首页</string>
+    <string name="local_scores">本地榜</string>
+    <string name="cloud_scores">云榜</string>
+    <string name="rank_level">榜单难度</string>
+    <string name="refresh_scores">刷新并重试</string>
+    <string name="previous_page">上一页</string>
+    <string name="next_page">下一页</string>
+    <string name="delete_score">删除</string>
+    <string name="round_score">%1$s · 得分 %2$d</string>
+    <string name="points">%1$d 分</string>
+</resources>

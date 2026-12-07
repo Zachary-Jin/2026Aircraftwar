@@ -8,17 +8,18 @@
             <ImageView android:layout_width="94dp" android:layout_height="86dp"
                 android:src="@drawable/hero" android:importantForAccessibility="no" />
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:text="飞机大战" android:textColor="#FFFFFF" android:textStyle="bold" android:textSize="34sp" />
+                android:text="@string/app_name" android:textColor="#FFFFFF" android:textStyle="bold" android:textSize="34sp" />
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:layout_marginBottom="14dp" android:text="选择难度" android:textColor="#DFECF5" android:textSize="16sp" />
+                android:layout_marginBottom="14dp" android:text="@string/choose_level" android:textColor="#DFECF5" android:textSize="16sp" />
             <Button android:id="@+id/easy" android:layout_width="match_parent" android:layout_height="52dp"
-                android:text="简单" />
+                android:text="@string/easy" />
             <Button android:id="@+id/normal" android:layout_width="match_parent" android:layout_height="52dp"
-                android:text="普通" />
+                android:text="@string/normal" />
             <Button android:id="@+id/hard" android:layout_width="match_parent" android:layout_height="52dp"
-                android:text="困难" />
+                android:text="@string/hard" />
+            <Button android:id="@+id/rank" android:layout_width="match_parent" android:layout_height="52dp" android:text="@string/leaderboard" />
             <Switch android:id="@+id/music" android:layout_width="match_parent" android:layout_height="56dp"
-                android:text="音乐与音效" android:textColor="#FFFFFF" android:textSize="16sp" />
+                android:text="@string/sound_setting" android:textColor="#FFFFFF" android:textSize="16sp" />
         </LinearLayout>
     </ScrollView>
 </FrameLayout>

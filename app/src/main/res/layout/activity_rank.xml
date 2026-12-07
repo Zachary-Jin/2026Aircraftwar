@@ -1,0 +1,24 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="#F0F4F6" android:orientation="vertical" android:padding="16dp">
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:text="@string/leaderboard" android:textSize="30sp" android:textStyle="bold" android:textColor="#182A3D" />
+    <RadioGroup android:id="@+id/source" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:checkedButton="@+id/local">
+        <RadioButton android:id="@id/local" android:layout_width="wrap_content" android:layout_height="48dp" android:text="@string/local_scores" />
+        <RadioButton android:id="@+id/cloud" android:layout_width="wrap_content" android:layout_height="48dp" android:text="@string/cloud_scores" />
+    </RadioGroup>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
+        <Spinner android:id="@+id/level" android:contentDescription="@string/rank_level" android:layout_width="0dp"
+            android:layout_weight="1" android:layout_height="48dp" />
+        <Button android:id="@+id/refresh" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/refresh_scores" />
+    </LinearLayout>
+    <TextView android:id="@+id/status" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:paddingVertical="8dp" android:textColor="#405669" />
+    <ListView android:id="@+id/ranks" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
+    <LinearLayout android:id="@+id/pager" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:gravity="center_horizontal" android:visibility="gone">
+        <Button android:id="@+id/previous" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/previous_page" />
+        <Button android:id="@+id/next" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/next_page" />
+    </LinearLayout>
+</LinearLayout>

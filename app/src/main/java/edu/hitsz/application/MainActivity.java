@@ -11,6 +11,8 @@ public class MainActivity extends Activity {
         super.onCreate(state);
         setContentView(R.layout.activity_main);
         Screens.insets(this);
+        edu.hitsz.score.UploadWorker.recover(this, false);
+        findViewById(R.id.rank).setOnClickListener(v -> startActivity(new Intent(this, RankActivity.class)));
         Switch music = findViewById(R.id.music);
         music.setChecked(getSharedPreferences("settings", MODE_PRIVATE).getBoolean("music", true));
         music.setOnCheckedChangeListener((button, enabled) ->

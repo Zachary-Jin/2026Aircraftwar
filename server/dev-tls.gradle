@@ -1,0 +1,31 @@
+// 每台开发机生成自己的课堂演示证书，私钥只写入被 Git 忽略的 build 目录。
+def tlsDir = layout.buildDirectory.dir('demo-tls')
+tasks.register('prepareDemoTls') {
+    def storeFile = tlsDir.map { it.file('localhost.p12') }
+    def certFile = tlsDir.map { it.file('res/raw/demo_ca.cer') }
+    outputs.files(storeFile, certFile)
+    doLast {
+        def store = storeFile.get().asFile
+        def cert = certFile.get().asFile
+        cert.parentFile.mkdirs()
+        def keytool = new File(System.getProperty('java.home'), 'bin/keytool')
+        if (!store.exists()) {
+            providers.exec {
+                commandLine keytool, '-genkeypair', '-alias', 'demo', '-keyalg', 'RSA', '-keysize', '2048',
+                    '-validity', '3650', '-dname', 'CN=localhost', '-ext', 'SAN=dns:localhost,ip:127.0.0.1',
+                    '-ext', 'BC=ca:true', '-storetype', 'PKCS12', '-keystore', store, '-storepass', 'aircraft-demo'
+            }.result.get()
+        }
+        providers.exec {
+            commandLine keytool, '-exportcert', '-alias', 'demo', '-keystore', store,
+                '-storepass', 'aircraft-demo', '-file', cert
+        }.result.get()
+    }
+}
+
+tasks.named('run') {
+    dependsOn 'prepareDemoTls'
+    systemProperty 'server.ssl.key-store', tlsDir.get().file('localhost.p12').asFile.toURI()
+    systemProperty 'server.ssl.key-store-password', 'aircraft-demo'
+    systemProperty 'server.ssl.key-store-type', 'PKCS12'
+}
