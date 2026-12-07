@@ -58,6 +58,10 @@ java -cp target/classes edu.hitsz.application.Main
 
 ## 变更记录
 
+### 2026-12-08 · 实验二 2/4
+
+迁入 16 张地图与精灵，按原始像素加载；APK 构建安装通过，截图确认简单地图与英雄机可见。
+
 ### 2026-12-08 · 实验二 1/4
 
 建立 Java Android 工程，API 30 模拟器安装成功，冷启动 MainActivity 返回 Status ok。
