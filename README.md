@@ -16,26 +16,21 @@
 | --- | --- |
 | 桌面对照基线 | 已入仓。包括三档难度、敌机与道具、音效和本地 CSV 排行榜。[固定基线 47c577c](https://github.com/Zachary-Jin/AircraftWar/tree/47c577c66776147cd3a47da75eadef87fc41e9b5) |
 | Java 战斗内核 | 五种弹道已在独立的本地迁移工程中验证，接下来将纳入本仓库。随后迁移实体、碰撞、计分和道具。 |
-| Android 客户端 | 计划接入固定步长内核、Canvas 绘制、触控和生命周期管理，先跑通一局单机。 |
+| Android 客户端 | 已接入 Java Activity 和 Gradle 构建。 |
 | 存储与网络 | 实验四采用 Room 保存本地成绩。服务端提供 HTTPS 云榜和 WebSocket 双人比分对战。 |
 
 ## Quick Start
 
-### 安卓内核原型
+### Android 客户端
 
-已有本地 `AndroidAircraftwar` 迁移工程的开发者，可以在该工程根目录运行下列命令。原型使用 Gradle Wrapper，已在 JDK 25 上验证。此阶段可在 JVM 上编译和测试弹道代码。
-
-```bash
-# macOS / Linux
-./gradlew :core:test :core:jar
-```
+用 Android Studio Panda 打开仓库根目录，选择 app 与 API 30 或更高的设备。构建使用 Gradle 9.2.1、AGP 9.0.0、SDK 36 和 JDK 17 或以上（本机使用 Panda 自带 JBR 21）。
 
 ```powershell
-# Windows PowerShell
-.\gradlew.bat :core:test :core:jar
+.\gradlew.bat :app:assembleDebug
+.\gradlew.bat :app:installDebug
 ```
 
-Android 客户端入仓后，将在这里同步 SDK、运行配置和 APK 构建命令。
+调试包输出到 `app/build/outputs/apk/debug/app-debug.apk`。
 
 ### 运行桌面对照基线
 
@@ -63,6 +58,10 @@ java -cp target/classes edu.hitsz.application.Main
 
 ## 变更记录
 
+### 2026-12-08 · 实验二 1/4
+
+建立 Java Android 工程，API 30 模拟器安装成功，冷启动 MainActivity 返回 Status ok。
+
 ### 2026-12-08 · 核对正式开题书
 
 对照附录 B、C 核对三模块边界、A/B 职责和云榜验收项；将 Room、Spring Boot 与断网重试纳入本轮计划。
@@ -85,4 +84,4 @@ java -cp target/classes edu.hitsz.application.Main
 
 This project ports a desktop aircraft shooter to Android. The migration starts with a standalone Java combat core, followed by touch controls, rendering, local scores, a cloud leaderboard, and two-player score challenges.
 
-The repository currently contains the runnable desktop baseline. The Java prototype for all five firing patterns has been verified in a separate local project. See [Quick Start](#quick-start) for both entry points and [Change history](#变更记录) for the current milestone.
+The repository includes the desktop baseline and an Android app. See Quick Start for the build and installation commands.

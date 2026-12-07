@@ -100,3 +100,6 @@ development.properties
 
 # 注意：images/ 和 videos/ 目录中的资源文件应该保留在版本控制中
 # 因为它们包含游戏必需的图片和音效资源
+
+!gradle/wrapper/gradle-wrapper.jar
+!gradle/wrapper/gradle-wrapper.properties
