@@ -16,7 +16,7 @@
 | --- | --- |
 | 桌面对照基线 | 已入仓。包括三档难度、敌机与道具、音效和本地 CSV 排行榜。[固定基线 47c577c](https://github.com/Zachary-Jin/AircraftWar/tree/47c577c66776147cd3a47da75eadef87fc41e9b5) |
 | Java 战斗内核 | core 已接入五种弹道、实体工厂、碰撞、计分、冰冻与火力时限。 |
-| Android 客户端 | SurfaceView 按固定步长推进引擎，使用逻辑视口绘制和拖动英雄机。 |
+| Android 客户端 | 已实现难度与声音设置首页、三档地图、暂停恢复及结算重开。 |
 | 存储与网络 | 实验四采用 Room 保存本地成绩。服务端提供 HTTPS 云榜和 WebSocket 双人比分对战。 |
 
 ## Quick Start
@@ -61,6 +61,10 @@ java -cp target/classes edu.hitsz.application.Main
 [比较桌面原始提交与当前 main](https://github.com/Zachary-Jin/2026Aircraftwar/compare/c11d558...main)
 
 ## 变更记录
+
+### 2026-12-08 · 实验三
+
+接入三档难度、设置、结算、MediaPlayer 和 SoundPool。模拟器逐档启动、Home 恢复、困难局结束后再开及静音持久化通过。
 
 ### 2026-12-08 · 实验二 4/4
 

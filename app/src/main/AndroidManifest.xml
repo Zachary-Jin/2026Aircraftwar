@@ -1,5 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application android:label="飞机大战" android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        <activity android:name="edu.hitsz.application.GameActivity" android:screenOrientation="portrait" />
+        <activity android:name="edu.hitsz.application.ResultActivity" android:screenOrientation="portrait" />
         <activity android:name="edu.hitsz.application.MainActivity"
             android:screenOrientation="portrait" android:exported="true">
             <intent-filter>

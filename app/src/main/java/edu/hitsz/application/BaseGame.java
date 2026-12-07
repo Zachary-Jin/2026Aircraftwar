@@ -18,6 +18,8 @@ import edu.hitsz.aircraftwar.R;
 public final class BaseGame extends SurfaceView implements SurfaceHolder.Callback, Runnable {
     private static final int WIDTH = Battlefield.WIDTH;
     private static final int HEIGHT = Battlefield.HEIGHT;
+    public interface Listener { void onEvents(BattleFrame frame); }
+    private final Listener listener;
     private final Game game;
     private final int background;
     private final AtomicReference<Point> target = new AtomicReference<>();
@@ -28,8 +30,9 @@ public final class BaseGame extends SurfaceView implements SurfaceHolder.Callbac
     private volatile boolean running;
     private Thread thread;
 
-    public BaseGame(Context context, Difficulty difficulty) {
+    public BaseGame(Context context, Difficulty difficulty, Listener listener) {
         super(context);
+        this.listener = listener;
         game = Game.create(difficulty, System.nanoTime());
         background = switch (difficulty) {
             case EASY -> R.drawable.bg;
@@ -77,7 +80,11 @@ public final class BaseGame extends SurfaceView implements SurfaceHolder.Callbac
             if (frame == null || frame.result() == null) {
                 Point point = target.getAndSet(null);
                 if (point != null) game.moveHero(point.x, point.y);
+                boolean wasBoss = frame != null && frame.boss();
                 frame = game.step();
+                if (frame.boss() != wasBoss || !frame.sounds().isEmpty() || frame.result() != null) {
+                    listener.onEvents(frame);
+                }
             }
             Canvas canvas = getHolder().lockCanvas();
             if (canvas != null) {
