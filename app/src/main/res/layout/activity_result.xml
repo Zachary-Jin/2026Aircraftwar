@@ -1,0 +1,14 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center"
+    android:orientation="vertical" android:padding="28dp" android:background="#182A3D">
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:text="@string/round_over" android:textStyle="bold" android:textSize="30sp" android:textColor="#FFFFFF" />
+    <TextView android:id="@+id/result" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_marginBottom="20dp" android:textSize="22sp" android:textColor="#B9DFEB" />
+    <EditText android:id="@+id/nickname" android:layout_width="match_parent" android:layout_height="48dp"
+        android:hint="@string/nickname_hint" android:textColor="#FFFFFF" android:textColorHint="#B9CBD4"
+        android:autofillHints="nickname" android:inputType="textPersonName" android:maxLength="24" android:singleLine="true" />
+    <Button android:id="@+id/save" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/save_score" />
+    <Button android:id="@+id/replay" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/replay" />
+    <Button android:id="@+id/menu" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/back_home" />
+</LinearLayout>

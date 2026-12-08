@@ -1,0 +1,32 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'edu.hitsz.aircraftwar'
+    compileSdk 36
+    buildFeatures { buildConfig = true }
+
+    defaultConfig {
+        applicationId 'edu.hitsz.aircraftwar'
+        minSdk 30
+        targetSdk 36
+        versionCode 1
+        versionName '1.0'
+        def url = providers.gradleProperty('scoresUrl').getOrElse('https://localhost:8443')
+        if (new URI(url).scheme != 'https') throw new GradleException('云榜地址必须使用 HTTPS')
+        buildConfigField 'String', 'SCORES_URL', groovy.json.JsonOutput.toJson(url)
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    sourceSets.debug.res.srcDir(rootProject.file('server/build/demo-tls/res'))
+}
+
+tasks.matching { it.name == 'preDebugBuild' }.configureEach { dependsOn ':server:prepareDemoTls' }
+
+dependencies {
+    implementation project(':core')
+    implementation 'androidx.room:room-runtime:2.7.2'
+    annotationProcessor 'androidx.room:room-compiler:2.7.2'
+    implementation 'androidx.work:work-runtime:2.10.2'
+}

@@ -1,0 +1,25 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/bg2">
+    <ScrollView android:layout_width="match_parent" android:layout_height="match_parent"
+        android:background="#C3152030" android:fillViewport="true">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:gravity="center" android:orientation="vertical" android:padding="32dp">
+            <ImageView android:layout_width="94dp" android:layout_height="86dp"
+                android:src="@drawable/hero" android:importantForAccessibility="no" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="@string/app_name" android:textColor="#FFFFFF" android:textStyle="bold" android:textSize="34sp" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginBottom="14dp" android:text="@string/choose_level" android:textColor="#DFECF5" android:textSize="16sp" />
+            <Button android:id="@+id/easy" android:layout_width="match_parent" android:layout_height="52dp"
+                android:text="@string/easy" />
+            <Button android:id="@+id/normal" android:layout_width="match_parent" android:layout_height="52dp"
+                android:text="@string/normal" />
+            <Button android:id="@+id/hard" android:layout_width="match_parent" android:layout_height="52dp"
+                android:text="@string/hard" />
+            <Button android:id="@+id/rank" android:layout_width="match_parent" android:layout_height="52dp" android:text="@string/leaderboard" />
+            <Switch android:id="@+id/music" android:layout_width="match_parent" android:layout_height="56dp"
+                android:text="@string/sound_setting" android:textColor="#FFFFFF" android:textSize="16sp" />
+        </LinearLayout>
+    </ScrollView>
+</FrameLayout>

@@ -6,34 +6,56 @@
 
 [开发状态](#开发状态) · [Quick Start](#quick-start) · [版本对照](#版本对照) · [变更记录](#变更记录) · [English](#english)
 
+[迁移任务书](docs/迁移计划与任务书.md) · [小组分工与验收](docs/分工与验收.md) · [AI 使用日志](docs/AI使用日志.md)
+
 ## 开发状态
 
-**项目已进入安卓迁移阶段。** 仓库中的桌面版用于复现原有玩法，安卓开发按以下顺序推进。
+本分支交付实验一至四。根目录可直接作为 Android Studio 工程打开，原桌面版保留作玩法对照。
 
 | 模块 | 当前进度 |
 | --- | --- |
 | 桌面对照基线 | 已入仓。包括三档难度、敌机与道具、音效和本地 CSV 排行榜。[固定基线 47c577c](https://github.com/Zachary-Jin/AircraftWar/tree/47c577c66776147cd3a47da75eadef87fc41e9b5) |
-| Java 战斗内核 | 五种弹道已在独立的本地迁移工程中验证，接下来将纳入本仓库。随后迁移实体、碰撞、计分和道具。 |
-| Android 客户端 | 计划接入固定步长内核、Canvas 绘制、触控和生命周期管理，先跑通一局单机。 |
-| 存储与网络 | 计划用 Room 保存本地成绩。服务端提供 HTTPS 云榜和 WebSocket 双人比分对战。 |
+| Java 战斗内核 | core 已接入五种弹道、实体工厂、碰撞、计分、冰冻与火力时限。 |
+| Android 客户端 | 已实现难度与声音设置首页、三档地图、暂停恢复及结算重开。 |
+| 存储与网络 | Room 保存本地成绩，WorkManager 重试上传，Spring Boot/H2 提供 HTTPS 分难度云榜。双人比分对战列入实验五。 |
 
 ## Quick Start
 
-### 安卓内核原型
+### Android 客户端
 
-已有本地 `AndroidAircraftwar` 迁移工程的开发者，可以在该工程根目录运行下列命令。原型使用 Gradle Wrapper，已在 JDK 25 上验证。此阶段可在 JVM 上编译和测试弹道代码。
-
-```bash
-# macOS / Linux
-./gradlew :core:test :core:jar
-```
+用 Android Studio Panda 打开仓库根目录，选择 app 与 API 30 或更高的设备。构建使用 Gradle 9.2.1、AGP 9.0.0、SDK 36 和 JDK 17 或以上（本机使用 Panda 自带 JBR 21）。
 
 ```powershell
-# Windows PowerShell
-.\gradlew.bat :core:test :core:jar
+.\gradlew.bat :app:assembleDebug
+.\gradlew.bat :app:installDebug
 ```
 
-Android 客户端入仓后，将在这里同步 SDK、运行配置和 APK 构建命令。
+调试包输出到 `app/build/outputs/apk/debug/app-debug.apk`。
+
+### Windows 课堂演示
+
+在 Android Studio 的 Device Manager 启动 API 30 以上的模拟器，或连接一部开启 USB 调试的手机。打开项目根目录的 PowerShell，执行：
+
+```powershell
+.\scripts\课堂演示.ps1
+```
+
+若有多台设备，用 `-Device emulator-5554` 指定其中一台。脚本运行内核测试，安装 APK，将设备 8443 端口转发到电脑，然后打开首页并启动 HTTPS 服务。看到 Tomcat 的 8443 启动日志后可验收云榜。保留这个终端，Ctrl+C 结束服务。音乐开关控制整局，主页可进入三档难度或直接查榜。
+
+**双设备。** 保持第一台的服务运行。用 SDK 的 adb 在第二台设备安装同一个 APK，并单独设置转发。两台设备在云榜中选择相同难度，点击刷新可见同一排名。
+
+```powershell
+$adb = "$env:LOCALAPPDATA/Android/Sdk/platform-tools/adb.exe"
+& $adb devices
+& $adb -s emulator-5556 install -r app/build/outputs/apk/debug/app-debug.apk
+& $adb -s emulator-5556 reverse tcp:8443 tcp:8443
+```
+
+**分开运行。** `.\gradlew.bat :server:test` 检查同局并发去重、分难度查询、分页排序和内容冲突。`.\gradlew.bat :core:test` 检查碰撞、计分、冻结和重新开局。`.\gradlew.bat :server:run` 启动服务，健康检查路径为 `GET /health`。服务绑定电脑回环地址，云榜数据保存在 `server/data/`。手机 Room 数据保存在应用私有目录的 `scores.db`。
+
+**成绩同步。** 结算页输入昵称并保存后，即可离线查本地榜。联网后 WorkManager 重试，也可点“刷新并重试”。按本局 UUID 去重，同分按服务端提交时间升序排列。删除只影响本机选中的记录，已经上传的成绩会继续显示在云榜。
+
+**HTTPS 配置。** 默认调试地址为 `https://localhost:8443`。Gradle 在本机生成开发证书和私钥，调试 APK 仅对 localhost 信任该证书。第一次构建或清理 server/build 后，安装同次构建的 APK。使用已部署的 HTTPS 服务时，可用 `-PscoresUrl=https://你的域名` 构建，远端域名使用系统受信证书。
 
 ### 运行桌面对照基线
 
@@ -54,14 +76,46 @@ java -cp target/classes edu.hitsz.application.Main
 | --- | --- | --- |
 | 操作与绘制 | 鼠标、Swing 窗口 | 触控与竖屏适配，Canvas 按状态快照绘制 |
 | 战斗循环 | 桌面定时器和面板 | 每局独立的 Java 内核，以 40 ms 固定步长更新 |
-| 结算与存储 | 结算弹窗、按难度分开的 CSV | 单局生成一次结算结果，Room 保存成绩 |
-| 联网能力 | 单机游戏和本地榜单 | 云榜按对局 ID 去重，双人使用共同刷怪脚本比拼分数 |
+| 结算与存储 | 结算弹窗、按难度分开的 CSV | 单局生成一次结算结果，SQLite 保存成绩 |
+| 联网能力 | 单机游戏和本地榜单 | 云榜按对局 ID 去重。实验五计划使用共同刷怪脚本比拼分数 |
 
-[比较桌面原始提交与当前 main](https://github.com/Zachary-Jin/2026Aircraftwar/compare/c11d558...main)
+[比较桌面原始提交与当前 master](https://github.com/Zachary-Jin/2026Aircraftwar/compare/c11d558...master)
 
 ## 变更记录
 
-### 2026-11-23 · 桌面基线与安卓迁移启动
+### 安卓工程并入主线
+
+将实验一至四的安卓迁移成果合入主线，保留各实验提交。变更记录按开发阶段整理。离线构建 APK 成功，4 项内核测试与 2 项服务端测试全部通过。
+
+### 实验四
+
+交付 Room 本地榜、按 ID 删除、WorkManager 离线重试及 Spring Boot HTTPS 云榜。双模拟器分榜查询与恢复连接自动上传通过，六次并发提交只产生一条记录。干净源码构建、4 项内核测试、2 项服务端测试和课堂脚本通过；Android Lint 为 0 错误、14 条警告。
+
+### 实验三
+
+接入三档难度、设置、结算、MediaPlayer 和 SoundPool。模拟器逐档启动、Home 恢复、困难局结束后再开及静音持久化通过。
+
+### 实验二 4/4
+
+接入纯 Java 规则、滚屏、触控、计分与 Spring Boot。4 项 JVM 回归通过，模拟器画面显示战斗结束及 40 分，服务健康检查返回 up。
+
+### 实验二 3/4
+
+SurfaceView 子线程绘制逻辑战场，API 30 上成功安装启动，截图确认等比显示地图与英雄机。
+
+### 实验二 2/4
+
+迁入 16 张地图与精灵，按原始像素加载；APK 构建安装通过，截图确认简单地图与英雄机可见。
+
+### 实验二 1/4
+
+建立 Java Android 工程，API 30 模拟器安装成功，冷启动 MainActivity 返回 Status ok。
+
+### 实验一
+
+核对四份指导书及桌面模块，确认 A 提供原工程，完成任务书、两项网络设计及 A/B 课堂分工。已逐项核对实验一要求。
+
+### 桌面基线与安卓迁移启动
 
 - **桌面基线** 修复撞机漏判、单发重复命中、重复冰冻和 CSV 坏行中断读取。
 - **安卓进度** 本地纯 Java 原型已完成不射击、直射、双发直射、散射和环射。5 项内核测试与 30 组新旧弹道对照通过。
@@ -69,10 +123,10 @@ java -cp target/classes edu.hitsz.application.Main
 
 ### 提交记录约定
 
-每次提交都在本 README 的「变更记录」追加一条，最新记录放在最上方。写明日期、版本或开发阶段、实际改动及验证结果。涉及版本、模块状态、依赖或运行命令时，同一提交同步更新对应章节。验证范围按实际执行情况记录。
+每次提交都在本 README 的「变更记录」追加一条，最新记录放在最上方。写明版本或开发阶段、实际改动及验证结果。涉及版本、模块状态、依赖或运行命令时，同一提交同步更新对应章节。验证范围按实际执行情况记录。
 
 ## English
 
 This project ports a desktop aircraft shooter to Android. The migration starts with a standalone Java combat core, followed by touch controls, rendering, local scores, a cloud leaderboard, and two-player score challenges.
 
-The repository currently contains the runnable desktop baseline. The Java prototype for all five firing patterns has been verified in a separate local project. See [Quick Start](#quick-start) for both entry points and [Change history](#变更记录) for the current milestone.
+The repository includes the desktop baseline and an Android app. See Quick Start for the build and installation commands.

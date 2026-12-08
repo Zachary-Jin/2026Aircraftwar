@@ -1,0 +1,9 @@
+plugins { id 'java-library' }
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+// 原工程的弹道策略和观察者接口与平台无关，直接编译同一份源码。
+sourceSets.main.java.srcDirs += ['../src/edu/hitsz/strategy', '../src/edu/hitsz/observer']
+dependencies { testImplementation 'junit:junit:4.13.2' }
