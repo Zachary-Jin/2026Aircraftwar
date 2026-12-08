@@ -32,6 +32,12 @@
 
 调试包输出到 `app/build/outputs/apk/debug/app-debug.apk`。
 
+### 单独启动云榜（Windows）
+
+打开模拟器，在项目根目录双击 [启动云榜.cmd](启动云榜.cmd)。看到“云榜已就绪”或“云榜已经运行”后，打开游戏的“排行榜”，选择“云榜”和本局难度。首次启动服务的窗口需保持打开，按 Ctrl+C 停止服务。
+
+脚本会为当前在线的模拟器或 USB 调试设备设置 8443 端口转发。模拟器后启动或重新连接时，再双击一次即可补上转发。单机游戏和本地榜可以直接在应用里使用。
+
 ### Windows 课堂演示
 
 在 Android Studio 的 Device Manager 启动 API 30 以上的模拟器，或连接一部开启 USB 调试的手机。打开项目根目录的 PowerShell，执行：
@@ -82,6 +88,10 @@ java -cp target/classes edu.hitsz.application.Main
 [比较桌面原始提交与当前 master](https://github.com/Zachary-Jin/2026Aircraftwar/compare/c11d558...master)
 
 ## 变更记录
+
+### 独立云榜启动入口
+
+新增 Windows 双击启动脚本，自动连接在线设备并复用已运行的服务。已验证独立启动、重复运行、HTTPS 查榜和模拟器端口转发。
 
 ### 实验一至四课堂验收
 
