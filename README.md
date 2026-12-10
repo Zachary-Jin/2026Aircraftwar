@@ -17,7 +17,7 @@
 | 桌面对照基线 | 已入仓。包括三档难度、敌机与道具、音效和本地 CSV 排行榜。[固定基线 47c577c](https://github.com/Zachary-Jin/AircraftWar/tree/47c577c66776147cd3a47da75eadef87fc41e9b5) |
 | Java 战斗内核 | core 已接入五种弹道、实体工厂、碰撞、计分、冰冻与火力时限。 |
 | Android 客户端 | 已实现难度与声音设置首页、三档地图、暂停恢复及结算重开。 |
-| 存储与网络 | Room 保存本地成绩，WorkManager 重试上传，Spring Boot/H2 提供 HTTPS 分难度云榜。双人比分对战列入实验五。 |
+| 存储与网络 | SQLiteOpenHelper 保存本地成绩（`rank.db`），WorkManager 重试上传，Spring Boot/H2 提供 HTTPS 分难度云榜。双人比分对战列入实验五。 |
 
 ## Quick Start
 
@@ -57,7 +57,7 @@ $adb = "$env:LOCALAPPDATA/Android/Sdk/platform-tools/adb.exe"
 & $adb -s emulator-5556 reverse tcp:8443 tcp:8443
 ```
 
-**分开运行。** `.\gradlew.bat :server:test` 检查同局并发去重、分难度查询、分页排序和内容冲突。`.\gradlew.bat :core:test` 检查碰撞、计分、冻结和重新开局。`.\gradlew.bat :server:run` 启动服务，健康检查路径为 `GET /health`。服务绑定电脑回环地址，云榜数据保存在 `server/data/`。手机 Room 数据保存在应用私有目录的 `scores.db`。
+**分开运行。** `.\gradlew.bat :server:test` 检查同局并发去重、分难度查询、分页排序和内容冲突。`.\gradlew.bat :core:test` 检查碰撞、计分、冻结和重新开局。`.\gradlew.bat :server:run` 启动服务，健康检查路径为 `GET /health`。服务绑定电脑回环地址，云榜数据保存在 `server/data/`。手机成绩保存在应用私有目录的 `databases/rank.db`。
 
 **成绩同步。** 结算页输入昵称并保存后，即可离线查本地榜。联网后 WorkManager 重试，也可点“刷新并重试”。按本局 UUID 去重，同分按服务端提交时间升序排列。删除只影响本机选中的记录，已经上传的成绩会继续显示在云榜。
 
@@ -88,6 +88,14 @@ java -cp target/classes edu.hitsz.application.Main
 [比较桌面原始提交与当前 master](https://github.com/Zachary-Jin/2026Aircraftwar/compare/c11d558...master)
 
 ## 变更记录
+
+### 本地存储与音频对齐课件写法
+
+按实验三、四课件重写两块实现，行为不变。
+
+- **实验四 · 本地存储**：移除 Room 依赖，改为课件的 `SQLiteOpenHelper` + `Cursor` 写法。新增 `RankDbHelper`（`onCreate` 建 `scores` 表与 `idx_rank` 索引、`onUpgrade` 迁移），`ScoreDao` 用 `ContentValues` 与 `insert/query/update/delete` 完成增删改查，查询后按课件要求 `close()` 游标。数据库文件改为 `databases/rank.db`，`ScoreEntry` 去掉注解成为普通数据类，`ScoreDatabase` 只保留单实例与 IO 线程池。榜单改为删除后重新查询并 `notifyDataSetChanged()` 刷新。
+- **实验三 · 音频**：新增 `music` 包的 `MyMediaPlayer`（`bgm.wav` 与 `bgm_boss.wav` 互斥切换、循环、暂停恢复）与 `MySoundPool`（`bullet_hit`、`bomb_explosion`、`get_supply`、`game_over` 四个预加载短音），由 `BaseGame` 在每帧快照上触发；`GameActivity` 只保留终局跳转，`ResultActivity` 复用 `MySoundPool` 补一次结束音。删除原 `AudioManager`。
+- **验证**：`core` 40 个源文件、`app` 16 个源文件的 javac 编译校验通过。APK 构建、`:core:test`、`:server:test` 需在装有 Android SDK 的机器上复跑；服务端代码未改动。
 
 ### 独立云榜启动入口
 

@@ -1,13 +1,11 @@
 package edu.hitsz.score;
 
-import androidx.annotation.NonNull;
-import androidx.room.Entity;
-import androidx.room.Index;
-import androidx.room.PrimaryKey;
-
-@Entity(tableName = "scores", indices = @Index(value = {"difficulty", "score", "endedAt"}))
+/**
+ * 一条成绩记录，对应 scores 表的一行。
+ * 主键是 runId（一局一个 UUID），昵称与分数相同时靠它区分。
+ */
 public class ScoreEntry {
-    @PrimaryKey @NonNull public String runId = "";
+    public String runId = "";
     public String difficulty;
     public String nickname;
     public String endedReason;

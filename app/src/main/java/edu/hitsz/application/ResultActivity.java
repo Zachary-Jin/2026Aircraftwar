@@ -4,11 +4,13 @@ import android.app.Activity;
 import android.os.Bundle;
 import android.content.Intent;
 import android.widget.*;
+
+import edu.hitsz.music.MySoundPool;
 import edu.hitsz.score.*;
 import edu.hitsz.aircraftwar.R;
 
 public class ResultActivity extends Activity {
-    private AudioManager audio;
+    private MySoundPool soundPool;
     private boolean announced;
 
     @Override protected void onCreate(Bundle state) {
@@ -24,7 +26,7 @@ public class ResultActivity extends Activity {
         });
         findViewById(R.id.menu).setOnClickListener(v -> finish());
         findViewById(R.id.save).setOnClickListener(v -> save(level, score));
-        audio = new AudioManager(this);
+        soundPool = new MySoundPool(this);
     }
 
     private void save(Difficulty level, int score) {
@@ -39,6 +41,7 @@ public class ResultActivity extends Activity {
         entry.endedReason = getIntent().getStringExtra("endedReason");
         entry.score = score;
         entry.nickname = name;
+        entry.syncState = ScoreEntry.PENDING;
         // 先写本机，再安排联网任务；重复进入结算页也只保留同一局成绩。
         ScoreDatabase.IO.execute(() -> {
             try {
@@ -61,12 +64,14 @@ public class ResultActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
-        audio.resume();
         if (!announced) {
             announced = true;
-            audio.play(BattleFrame.Sound.OVER);
+            soundPool.playGameOver();
         }
     }
-    @Override protected void onPause() { audio.pause(); super.onPause(); }
-    @Override protected void onDestroy() { audio.release(); super.onDestroy(); }
+
+    @Override protected void onDestroy() {
+        soundPool.release();
+        super.onDestroy();
+    }
 }

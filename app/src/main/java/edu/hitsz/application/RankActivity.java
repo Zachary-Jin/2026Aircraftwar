@@ -4,7 +4,6 @@ import android.app.*;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.*;
-import androidx.room.InvalidationTracker;
 import java.util.*;
 import java.util.concurrent.*;
 import edu.hitsz.aircraftwar.R;
@@ -18,11 +17,6 @@ public class RankActivity extends Activity {
     private Difficulty level;
     private int page, request;
     private TextView status;
-    private final InvalidationTracker.Observer observer = new InvalidationTracker.Observer("scores") {
-        @Override public void onInvalidated(Set<String> tables) {
-            runOnUiThread(() -> { if (local && !isDestroyed() && !isFinishing()) load(); });
-        }
-    };
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -50,7 +44,7 @@ public class RankActivity extends Activity {
         findViewById(R.id.previous).setOnClickListener(v -> { if (page > 0) page--; load(); });
         findViewById(R.id.next).setOnClickListener(v -> { page++; load(); });
         findViewById(R.id.refresh).setOnClickListener(v -> { UploadWorker.recover(this, true); load(); });
-        ScoreDatabase.IO.execute(() -> db.getInvalidationTracker().addObserver(observer));
+        load();
     }
 
     private void load() {
@@ -85,11 +79,14 @@ public class RankActivity extends Activity {
         new AlertDialog.Builder(this).setTitle("删除本地成绩")
                 .setMessage("删除「" + entry.nickname + "」的 " + entry.score + " 分记录？已上传的云榜成绩会保留。")
                 .setNegativeButton("取消", null)
-                .setPositiveButton("删除", (dialog, which) -> ScoreDatabase.IO.execute(() -> db.scores().delete(entry.runId))).show();
+                .setPositiveButton("删除", (dialog, which) -> ScoreDatabase.IO.execute(() -> {
+                    db.scores().delete(entry.runId);
+                    // 删除后重新查询并刷新列表，Adapter 内部会调用 notifyDataSetChanged()。
+                    runOnUiThread(() -> { if (!isDestroyed() && !isFinishing()) load(); });
+                })).show();
     }
 
     @Override protected void onDestroy() {
-        ScoreDatabase.IO.execute(() -> db.getInvalidationTracker().removeObserver(observer));
         request++;
         network.shutdownNow();
         super.onDestroy();
