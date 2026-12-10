@@ -6,33 +6,26 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 
+/** 一局的容器：创建 BaseGame，接收终局结果并跳转结算页。音乐与音效由 BaseGame 统一控制。 */
 public class GameActivity extends Activity {
     private final Handler main = new Handler(Looper.getMainLooper());
-    private AudioManager audio;
     private BaseGame game;
     private BattleFrame.Result pending;
     private boolean resumed;
-    private boolean boss;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         Difficulty level = Difficulty.valueOf(getIntent().getStringExtra("difficulty"));
-        audio = new AudioManager(this);
-        game = new BaseGame(this, level, frame -> main.post(() -> onEvents(frame)));
+        game = new BaseGame(this, level, frame -> main.post(() -> onResult(frame)));
         setContentView(game);
         Screens.insets(this);
     }
 
-    private void onEvents(BattleFrame frame) {
+    /** 绘制线程只把结算结果交过来，跳页与存储都在主线程完成。 */
+    private void onResult(BattleFrame frame) {
         if (isFinishing() || isDestroyed()) return;
-        boss = frame.boss();
-        if (frame.result() != null) {
-            pending = frame.result();
-            if (resumed) settle();
-        } else if (resumed) {
-            audio.background(boss);
-            for (BattleFrame.Sound effect : frame.sounds()) audio.play(effect);
-        }
+        pending = frame.result();
+        if (pending != null && resumed) settle();
     }
 
     private void settle() {
@@ -46,21 +39,18 @@ public class GameActivity extends Activity {
         super.onResume();
         resumed = true;
         if (pending != null) { settle(); return; }
-        audio.resume();
-        audio.background(boss);
         game.setActive(true);
     }
 
     @Override protected void onPause() {
         resumed = false;
         game.setActive(false);
-        audio.pause();
         super.onPause();
     }
 
     @Override protected void onDestroy() {
         main.removeCallbacksAndMessages(null);
-        audio.release();
+        game.release();
         super.onDestroy();
     }
 }

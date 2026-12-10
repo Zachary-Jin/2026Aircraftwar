@@ -1,20 +1,33 @@
 package edu.hitsz.score;
 
 import android.content.Context;
-import androidx.room.*;
+
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-@Database(entities = ScoreEntry.class, version = 1, exportSchema = false)
-public abstract class ScoreDatabase extends RoomDatabase {
+/**
+ * 成绩存储的统一入口：全进程只建一个 DAO，数据库操作统一放到 IO 线程，
+ * 避免在主线程读写 SQLite（Room 与手写 SQLite 都有这条约束）。
+ */
+public final class ScoreDatabase {
+
     public static final ExecutorService IO = Executors.newSingleThreadExecutor();
+
     private static ScoreDatabase instance;
-    public abstract ScoreDao scores();
+    private final ScoreDao dao;
+
+    private ScoreDatabase(Context context) {
+        dao = new ScoreDao(context);
+    }
 
     public static synchronized ScoreDatabase get(Context context) {
         if (instance == null) {
-            instance = Room.databaseBuilder(context.getApplicationContext(), ScoreDatabase.class, "scores.db").build();
+            instance = new ScoreDatabase(context.getApplicationContext());
         }
         return instance;
+    }
+
+    public ScoreDao scores() {
+        return dao;
     }
 }

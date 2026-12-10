@@ -6,6 +6,8 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.os.SystemClock;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.SurfaceHolder;
 import android.view.SurfaceView;
 import android.view.MotionEvent;
@@ -13,6 +15,8 @@ import android.graphics.Point;
 import java.util.concurrent.atomic.AtomicReference;
 
 import edu.hitsz.aircraftwar.R;
+import edu.hitsz.music.MyMediaPlayer;
+import edu.hitsz.music.MySoundPool;
 
 /** Surface 的生命期决定绘制线程的生命期，每个战斗帧对应 40 毫秒。 */
 public final class BaseGame extends SurfaceView implements SurfaceHolder.Callback, Runnable {
@@ -29,6 +33,13 @@ public final class BaseGame extends SurfaceView implements SurfaceHolder.Callbac
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private volatile boolean running;
     private Thread thread;
+    // 音频由游戏主流程持有：BGM 与短音效都在本类里触发，页面只管跳转。
+    private final MyMediaPlayer mediaPlayer;
+    private final MySoundPool soundPool;
+    private final Handler audioHandler = new Handler(Looper.getMainLooper());
+    private boolean bossMusic;
+    private boolean released;
+    private BattleFrame.Result delivered;
 
     public BaseGame(Context context, Difficulty difficulty, Listener listener) {
         super(context);
@@ -41,6 +52,11 @@ public final class BaseGame extends SurfaceView implements SurfaceHolder.Callbac
         };
         images = new ImageManager(getResources());
         images.preload();
+        mediaPlayer = new MyMediaPlayer(context);
+        soundPool = new MySoundPool(context);
+        boolean musicOn = context.getSharedPreferences("settings", Context.MODE_PRIVATE).getBoolean("music", true);
+        mediaPlayer.setEnabled(musicOn);
+        soundPool.setEnabled(musicOn);
         getHolder().addCallback(this);
     }
 
@@ -69,6 +85,14 @@ public final class BaseGame extends SurfaceView implements SurfaceHolder.Callbac
         }
     }
 
+    /** 由页面在销毁时调用，释放音频资源；本局结束或退出战斗后不再播放。 */
+    public void release() {
+        released = true;
+        audioHandler.removeCallbacksAndMessages(null);
+        mediaPlayer.release();
+        soundPool.release();
+    }
+
     @Override
     public void run() {
         while (running) {
@@ -82,8 +106,14 @@ public final class BaseGame extends SurfaceView implements SurfaceHolder.Callbac
                 if (point != null) game.moveHero(point.x, point.y);
                 boolean wasBoss = frame != null && frame.boss();
                 frame = game.step();
-                if (frame.boss() != wasBoss || !frame.sounds().isEmpty() || frame.result() != null) {
-                    listener.onEvents(frame);
+                BattleFrame snapshot = frame;
+                if (snapshot.result() == null && (snapshot.boss() != wasBoss || !snapshot.sounds().isEmpty())) {
+                    // 音频事件与页面暂停、恢复在同一主线程执行，绘制线程只交付快照。
+                    audioHandler.post(() -> playAudio(snapshot));
+                }
+                if (frame.result() != null && !frame.result().equals(delivered)) {
+                    delivered = frame.result();
+                    listener.onEvents(frame);   // 只把结算交给页面
                 }
             }
             Canvas canvas = getHolder().lockCanvas();
@@ -98,7 +128,37 @@ public final class BaseGame extends SurfaceView implements SurfaceHolder.Callbac
         }
     }
 
-    public void setActive(boolean active) { this.active = active; }
+    public void setActive(boolean active) {
+        this.active = active;
+        if (active) {
+            playMusic();
+        } else {
+            mediaPlayer.pause();
+            soundPool.autoPause();
+        }
+    }
+
+    private void playMusic() {
+        if (bossMusic) mediaPlayer.playBossBgm();
+        else mediaPlayer.playBgm();
+    }
+
+    private void playAudio(BattleFrame snapshot) {
+        if (released) return;
+        if (bossMusic != snapshot.boss()) {
+            bossMusic = snapshot.boss();
+            if (active) playMusic();
+        }
+        if (!active) return;
+        for (BattleFrame.Sound sound : snapshot.sounds()) {
+            switch (sound) {
+                case HIT -> soundPool.playBulletHit();
+                case SUPPLY -> soundPool.playGetSupply();
+                case BOMB -> soundPool.playBombExplosion();
+                case OVER -> { /* 结束音交给结算页，只播放一次。 */ }
+            }
+        }
+    }
 
     @Override
     public boolean onTouchEvent(MotionEvent event) {
