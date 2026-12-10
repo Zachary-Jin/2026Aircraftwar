@@ -27,6 +27,7 @@ public class ResultActivity extends Activity {
         findViewById(R.id.menu).setOnClickListener(v -> finish());
         findViewById(R.id.save).setOnClickListener(v -> save(level, score));
         soundPool = new MySoundPool(this);
+        announced = state != null && state.getBoolean("announced");
     }
 
     private void save(Difficulty level, int score) {
@@ -64,10 +65,21 @@ public class ResultActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        soundPool.setEnabled(getSharedPreferences("settings", MODE_PRIVATE).getBoolean("music", true));
         if (!announced) {
             announced = true;
             soundPool.playGameOver();
         }
+    }
+
+    @Override protected void onPause() {
+        soundPool.setEnabled(false);
+        super.onPause();
+    }
+
+    @Override protected void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        state.putBoolean("announced", announced);
     }
 
     @Override protected void onDestroy() {

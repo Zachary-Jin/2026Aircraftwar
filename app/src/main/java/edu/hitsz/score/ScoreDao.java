@@ -3,6 +3,8 @@ package edu.hitsz.score;
 import android.content.ContentValues;
 import android.content.Context;
 import android.database.Cursor;
+import android.database.DataSetObservable;
+import android.database.DataSetObserver;
 import android.database.sqlite.SQLiteDatabase;
 
 import java.util.ArrayList;
@@ -18,6 +20,7 @@ public final class ScoreDao {
     private static final String TABLE = "scores";
 
     private final RankDbHelper helper;
+    private final DataSetObservable changes = new DataSetObservable();
 
     public ScoreDao(Context context) {
         helper = new RankDbHelper(context.getApplicationContext());
@@ -33,8 +36,10 @@ public final class ScoreDao {
         values.put("endedAt", entry.endedAt);
         values.put("endedReason", entry.endedReason);
         values.put("syncState", entry.syncState);
-        return helper.getWritableDatabase()
+        long row = helper.getWritableDatabase()
                 .insertWithOnConflict(TABLE, null, values, SQLiteDatabase.CONFLICT_IGNORE);
+        if (row != -1) changes.notifyChanged();
+        return row;
     }
 
     /** 查：按难度取榜，排序与云榜一致。 */
@@ -84,13 +89,20 @@ public final class ScoreDao {
     public void mark(String runId, int state) {
         ContentValues values = new ContentValues();
         values.put("syncState", state);
-        helper.getWritableDatabase().update(TABLE, values, "runId=?", new String[]{runId});
+        if (helper.getWritableDatabase().update(TABLE, values, "runId=?", new String[]{runId}) > 0) {
+            changes.notifyChanged();
+        }
     }
 
     /** 删：按局号删除，同名同分的另一局不受影响。 */
     public void delete(String runId) {
-        helper.getWritableDatabase().delete(TABLE, "runId=?", new String[]{runId});
+        if (helper.getWritableDatabase().delete(TABLE, "runId=?", new String[]{runId}) > 0) {
+            changes.notifyChanged();
+        }
     }
+
+    public void registerObserver(DataSetObserver observer) { changes.registerObserver(observer); }
+    public void unregisterObserver(DataSetObserver observer) { changes.unregisterObserver(observer); }
 
     private ScoreEntry read(Cursor cursor) {
         ScoreEntry entry = new ScoreEntry();

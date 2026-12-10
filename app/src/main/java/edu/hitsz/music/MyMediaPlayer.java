@@ -30,10 +30,6 @@ public final class MyMediaPlayer {
         }
     }
 
-    public boolean isEnabled() {
-        return enabled;
-    }
-
     /** 播放普通背景音乐。 */
     public void playBgm() {
         play(R.raw.bgm);
@@ -42,13 +38,6 @@ public final class MyMediaPlayer {
     /** 播放 Boss 背景音乐。 */
     public void playBossBgm() {
         play(R.raw.bgm_boss);
-    }
-
-    /** 从后台返回时继续当前音轨。 */
-    public void resume() {
-        if (enabled && player != null && !player.isPlaying()) {
-            player.start();
-        }
     }
 
     /** 切到后台或暂停本局时停止播放。 */

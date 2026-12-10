@@ -6,6 +6,8 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.os.SystemClock;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.SurfaceHolder;
 import android.view.SurfaceView;
 import android.view.MotionEvent;
@@ -34,6 +36,9 @@ public final class BaseGame extends SurfaceView implements SurfaceHolder.Callbac
     // 音频由游戏主流程持有：BGM 与短音效都在本类里触发，页面只管跳转。
     private final MyMediaPlayer mediaPlayer;
     private final MySoundPool soundPool;
+    private final Handler audioHandler = new Handler(Looper.getMainLooper());
+    private boolean bossMusic;
+    private boolean released;
     private BattleFrame.Result delivered;
 
     public BaseGame(Context context, Difficulty difficulty, Listener listener) {
@@ -52,7 +57,6 @@ public final class BaseGame extends SurfaceView implements SurfaceHolder.Callbac
         boolean musicOn = context.getSharedPreferences("settings", Context.MODE_PRIVATE).getBoolean("music", true);
         mediaPlayer.setEnabled(musicOn);
         soundPool.setEnabled(musicOn);
-        mediaPlayer.playBgm();
         getHolder().addCallback(this);
     }
 
@@ -83,6 +87,8 @@ public final class BaseGame extends SurfaceView implements SurfaceHolder.Callbac
 
     /** 由页面在销毁时调用，释放音频资源；本局结束或退出战斗后不再播放。 */
     public void release() {
+        released = true;
+        audioHandler.removeCallbacksAndMessages(null);
         mediaPlayer.release();
         soundPool.release();
     }
@@ -100,11 +106,11 @@ public final class BaseGame extends SurfaceView implements SurfaceHolder.Callbac
                 if (point != null) game.moveHero(point.x, point.y);
                 boolean wasBoss = frame != null && frame.boss();
                 frame = game.step();
-                if (frame.boss() != wasBoss) {
-                    // Boss 出现时切到 Boss 曲，Boss 离场后切回普通 BGM。
-                    if (frame.boss()) mediaPlayer.playBossBgm(); else mediaPlayer.playBgm();
+                BattleFrame snapshot = frame;
+                if (snapshot.result() == null && (snapshot.boss() != wasBoss || !snapshot.sounds().isEmpty())) {
+                    // 音频事件与页面暂停、恢复在同一主线程执行，绘制线程只交付快照。
+                    audioHandler.post(() -> playAudio(snapshot));
                 }
-                playSounds();
                 if (frame.result() != null && !frame.result().equals(delivered)) {
                     delivered = frame.result();
                     listener.onEvents(frame);   // 只把结算交给页面
@@ -125,21 +131,31 @@ public final class BaseGame extends SurfaceView implements SurfaceHolder.Callbac
     public void setActive(boolean active) {
         this.active = active;
         if (active) {
-            mediaPlayer.resume();
+            playMusic();
         } else {
             mediaPlayer.pause();
             soundPool.autoPause();
         }
     }
 
-    /** 按本帧的音效事件播放短音；事件随帧交付，不会跨帧重复。 */
-    private void playSounds() {
-        for (BattleFrame.Sound sound : frame.sounds()) {
+    private void playMusic() {
+        if (bossMusic) mediaPlayer.playBossBgm();
+        else mediaPlayer.playBgm();
+    }
+
+    private void playAudio(BattleFrame snapshot) {
+        if (released) return;
+        if (bossMusic != snapshot.boss()) {
+            bossMusic = snapshot.boss();
+            if (active) playMusic();
+        }
+        if (!active) return;
+        for (BattleFrame.Sound sound : snapshot.sounds()) {
             switch (sound) {
                 case HIT -> soundPool.playBulletHit();
                 case SUPPLY -> soundPool.playGetSupply();
                 case BOMB -> soundPool.playBombExplosion();
-                case OVER -> soundPool.playGameOver();
+                case OVER -> { /* 结束音交给结算页，只播放一次。 */ }
             }
         }
     }

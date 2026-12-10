@@ -30,21 +30,21 @@ public final class MySoundPool {
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                 .build();
         pool = new SoundPool.Builder().setMaxStreams(6).setAudioAttributes(attributes).build();
+        // 先监听再加载，避免短音已准备好时错过通知。回调与播放都在主线程。
+        pool.setOnLoadCompleteListener(this::onLoaded);
         bulletHit = pool.load(context, R.raw.bullet_hit, 1);
         bombExplosion = pool.load(context, R.raw.bomb_explosion, 1);
         getSupply = pool.load(context, R.raw.get_supply, 1);
         gameOver = pool.load(context, R.raw.game_over, 1);
-        // 必须在四个 soundId 赋值之后再注册回调，闭包里要用到 gameOver。
-        pool.setOnLoadCompleteListener((soundPool, sampleId, status) -> {
-            if (status == 0) {
-                loaded.add(sampleId);
-            }
-            // 结束音可能在加载完成前就触发，加载好后补播一次。
-            if (pendingGameOver && sampleId == gameOver && loaded.contains(sampleId)) {
-                pendingGameOver = false;
-                playGameOver();
-            }
-        });
+    }
+
+    private void onLoaded(SoundPool source, int sampleId, int status) {
+        if (status != 0) return;
+        loaded.add(sampleId);
+        if (pendingGameOver && sampleId == gameOver) {
+            pendingGameOver = false;
+            playGameOver();
+        }
     }
 
     public void setEnabled(boolean enabled) {
@@ -83,6 +83,8 @@ public final class MySoundPool {
     }
 
     public void release() {
+        enabled = false;
+        pendingGameOver = false;
         pool.setOnLoadCompleteListener(null);
         pool.release();
     }
