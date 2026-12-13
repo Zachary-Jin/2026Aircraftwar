@@ -42,6 +42,7 @@ public final class BattleClient {
     private final Handler main = new Handler(Looper.getMainLooper());
     private volatile Socket socket;
     private volatile PrintWriter out;
+    private volatile boolean closed;
 
     public BattleClient(String host, int port, Listener listener) {
         this.host = host;
@@ -58,8 +59,12 @@ public final class BattleClient {
     private void run() {
         status("正在连接对战服务器…");
         Log.i(TAG, "连接 " + host + ":" + port);
+        boolean receivedResult = false;
         try (Socket connection = new Socket()) {
             socket = connection;
+            if (closed) {
+                return;
+            }
             connection.connect(new InetSocketAddress(host, port), 5000);
             out = new PrintWriter(
                     new OutputStreamWriter(connection.getOutputStream(), StandardCharsets.UTF_8), true);
@@ -71,41 +76,47 @@ public final class BattleClient {
             String line;
             while ((line = in.readLine()) != null) {
                 Log.d(TAG, "收到 " + line);
-                dispatch(line);
+                if (dispatch(line)) {
+                    // RESULT 是本局最后一条消息，正常收尾后保留结算页面。
+                    receivedResult = true;
+                    return;
+                }
             }
-            Log.i(TAG, "服务端关闭连接");
-            status("连接已关闭");
+            notifyListener(() -> listener.onFailed("对战连接已断开"));
         } catch (IOException failure) {
-            Log.e(TAG, "连接或读写出错", failure);
-            String message = "连接失败：" + failure.getMessage() + "（检查服务端是否启动、地址与端口）";
-            main.post(() -> listener.onFailed(message));
+            if (!receivedResult && !closed) {
+                Log.e(TAG, "连接或读写出错", failure);
+                String message = "对战连接异常：" + failure.getMessage();
+                notifyListener(() -> listener.onFailed(message));
+            }
         } finally {
             out = null;
             socket = null;
         }
     }
 
-    private void dispatch(String line) {
+    private boolean dispatch(String line) {
         try {
             JSONObject message = new JSONObject(line);
             switch (message.optString("type")) {
                 case "WAIT" -> status("已连接，等待对手…");
                 case "START" -> {
                     int role = message.optInt("role", 1);
-                    main.post(() -> listener.onStart(role));
+                    notifyListener(() -> listener.onStart(role));
                 }
                 case "STATE" -> {
                     int self = message.optInt("self");
                     int rival = message.optInt("rival");
                     boolean selfDead = message.optBoolean("selfDead");
                     boolean rivalDead = message.optBoolean("rivalDead");
-                    main.post(() -> listener.onState(self, rival, selfDead, rivalDead));
+                    notifyListener(() -> listener.onState(self, rival, selfDead, rivalDead));
                 }
                 case "RESULT" -> {
                     String outcome = message.optString("outcome");
                     int self = message.optInt("self");
                     int rival = message.optInt("rival");
-                    main.post(() -> listener.onResult(outcome, self, rival));
+                    notifyListener(() -> listener.onResult(outcome, self, rival));
+                    return true;
                 }
                 default -> {
                     // 未知类型直接忽略，便于以后扩展报文。
@@ -114,6 +125,7 @@ public final class BattleClient {
         } catch (JSONException failure) {
             status("收到无法解析的报文：" + line);
         }
+        return false;
     }
 
     /** 发送本局当前分数，服务端会转给对方。 */
@@ -135,10 +147,19 @@ public final class BattleClient {
     }
 
     private void status(String text) {
-        main.post(() -> listener.onStatus(text));
+        notifyListener(() -> listener.onStatus(text));
+    }
+
+    private void notifyListener(Runnable callback) {
+        main.post(() -> {
+            if (!closed) {
+                callback.run();
+            }
+        });
     }
 
     public void close() {
+        closed = true;
         Socket current = socket;
         socket = null;
         out = null;

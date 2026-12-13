@@ -34,6 +34,11 @@ public final class BattleServer {
         this.server = new ServerSocket(port);
     }
 
+    /** Windows 登录时可以单独启动对战服务，不依赖云榜和数据库。 */
+    public static void main(String[] args) throws IOException {
+        new BattleServer(8888).acceptClients();
+    }
+
     /** 启动监听；端口传 0 时由系统分配，测试用。 */
     public static synchronized void start(int port) {
         if (instance != null) {
@@ -66,23 +71,23 @@ public final class BattleServer {
     }
 
     private void listen() {
-        Thread thread = new Thread(() -> {
-            while (running) {
-                try {
-                    Socket socket = server.accept();
-                    Client client = new Client(socket);
-                    client.start();
-                    // 进匹配只由客户端发来的 JOIN 触发（见 read()），这里不再提前 join，
-                    // 否则会与 read() 里的 join 重复入队，导致单名玩家与自己对局。
-                } catch (IOException failure) {
-                    if (running) {
-                        System.out.println("[battle] 接受连接失败：" + failure.getMessage());
-                    }
-                }
-            }
-        }, "battle-accept");
+        Thread thread = new Thread(this::acceptClients, "battle-accept");
         thread.setDaemon(true);
         thread.start();
+    }
+
+    private void acceptClients() {
+        while (running) {
+            try {
+                Socket socket = server.accept();
+                Client client = new Client(socket);
+                client.start();
+            } catch (IOException failure) {
+                if (running) {
+                    System.out.println("[battle] 接受连接失败：" + failure.getMessage());
+                }
+            }
+        }
     }
 
     /** 进等待队列；凑满两人就开一局。 */

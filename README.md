@@ -22,6 +22,7 @@ Android Studio 模拟器会自动检测电脑上的云榜。需要在 Windows �
 首页点“联机对战”可进入双人对战。服务端与云榜同一进程，`.\gradlew.bat :server:run` 会同时启动 HTTPS 8443 与 TCP 8888。两台模拟器都安装同一个 APK，先进入的一方显示“等待对手”，第二台进入后双方同时开局，顶部实时显示“你 N　对手 M”，双方阵亡后显示最终比分与胜负。
 
 - 模拟器默认连 `10.0.2.2:8888`（模拟器访问宿主机），无需端口转发。
+- Windows 可通过 [enable-battle-autostart.ps1](scripts/enable-battle-autostart.ps1) 注册当前用户的登录启动项。注册一次后，每次登录 Windows，对战服务都会在后台监听 `8888`，可独立于云榜运行。
 - 真机同 WiFi：`.\gradlew.bat :app:assembleDebug -PbattleHost=电脑局域网IP`，并在防火墙放行 8888。
 - 报文协议、部署与排错见 [docs/实验五联机对战.md](docs/实验五联机对战.md)。
 
@@ -34,6 +35,11 @@ Android Studio 模拟器会自动检测电脑上的云榜。需要在 Windows �
 | [server](server/) | [ScoresController](server/src/main/java/edu/hitsz/server/ScoresController.java) 提供成绩上传和分难度分页查询，使用 H2 保存云榜。 |
 
 ## 变更记录
+
+### 联机结算与服务自启动
+
+- 收到结算报文后保留比分和胜负。对战中意外断线时结束本局，并显示返回首页入口。
+- Windows 登录启动项可在后台独立运行对战服务。已验证启动项能拉起监听，双模拟器完成一局并分别显示胜负。Debug APK 构建、单元测试和 Android Lint 均通过。
 
 ### 实验五 · 双人联机对战
 

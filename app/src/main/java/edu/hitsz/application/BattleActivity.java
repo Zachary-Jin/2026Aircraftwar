@@ -129,15 +129,19 @@ public class BattleActivity extends Activity implements BattleClient.Listener {
 
     @Override
     public void onFailed(String message) {
-        if (!safe()) {
+        if (!safe() || finished) {
             return;
         }
         status.setVisibility(View.VISIBLE);
         status.setText(message);
-        // 尚未开局（或已结束）时，给一个重试入口。
-        if (!started && !finished) {
-            retry.setVisibility(View.VISIBLE);
+        if (started) {
+            finished = true;
+            started = false;
+            game.setActive(false);
+            back.setVisibility(View.VISIBLE);
+            return;
         }
+        retry.setVisibility(View.VISIBLE);
     }
 
     @Override
@@ -168,6 +172,9 @@ public class BattleActivity extends Activity implements BattleClient.Listener {
         finished = true;
         started = false;
         game.setActive(false);
+        selfScore = self;
+        rivalScore = rival;
+        refreshHud();
         status.setVisibility(View.VISIBLE);
         status.setText(getString(R.string.battle_result, self, rival, outcomeText(outcome)));
         back.setVisibility(View.VISIBLE);
