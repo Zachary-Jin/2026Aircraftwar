@@ -1,6 +1,6 @@
 # 飞机大战 · Android 版
 
-由 Java 桌面版迁移的竖屏射击游戏，包含实验一至四的成果。玩家可以选择简单、普通或困难模式，拖动英雄机躲避敌机和子弹，自动射击，拾取补给。每个难度都有独立的排行榜。
+由 Java 桌面版迁移的竖屏射击游戏，包含实验一至五的成果。玩家可以选择简单、普通或困难模式，拖动英雄机躲避敌机和子弹，自动射击，拾取补给。每个难度都有独立的排行榜。
 
 ## 开始一局
 
@@ -17,6 +17,14 @@
 
 Android Studio 模拟器会自动检测电脑上的云榜。需要在 Windows 上开启服务时，双击项目根目录的 [启动云榜.cmd](启动云榜.cmd)，保持服务窗口打开即可。调试 APK 和服务使用同一工程目录生成的证书。
 
+## 联机对战
+
+首页点“联机对战”可进入双人对战。服务端与云榜同一进程，`.\gradlew.bat :server:run` 会同时启动 HTTPS 8443 与 TCP 8888。两台模拟器都安装同一个 APK，先进入的一方显示“等待对手”，第二台进入后双方同时开局，顶部实时显示“你 N　对手 M”，双方阵亡后显示最终比分与胜负。
+
+- 模拟器默认连 `10.0.2.2:8888`（模拟器访问宿主机），无需端口转发。
+- 真机同 WiFi：`.\gradlew.bat :app:assembleDebug -PbattleHost=电脑局域网IP`，并在防火墙放行 8888。
+- 报文协议、部署与排错见 [docs/实验五联机对战.md](docs/实验五联机对战.md)。
+
 ## 代码入口
 
 | 模块 | 从哪里读起 |
@@ -26,6 +34,14 @@ Android Studio 模拟器会自动检测电脑上的云榜。需要在 Windows �
 | [server](server/) | [ScoresController](server/src/main/java/edu/hitsz/server/ScoresController.java) 提供成绩上传和分难度分页查询，使用 H2 保存云榜。 |
 
 ## 变更记录
+
+### 实验五 · 双人联机对战
+
+- 新增 TCP 对战服务 `edu.hitsz.server.battle`：`ServerSocket` 监听 8888，配对由客户端 `JOIN` 触发，凑齐两人广播 `START`，一方分数变化即向双方广播 `STATE`，双方阵亡后按分数下发 `RESULT`，掉线下发 `LEFT`。与服务同进程启动，端口由 `battle.port` 配置。
+- 新增客户端 `edu.hitsz.battle.BattleClient` 与页面 `BattleActivity`：子线程建连与收报文，主线程更新界面；顶部 HUD 显示双方比分与本方血量，连接失败时可重试；`BaseGame` 新增 `ScoreListener`（分数变化即上报，200 毫秒合并）与 `setShowHud`（隐藏画布 HUD），阵亡只报一次。
+- 首页增加“联机对战”入口；`app/build.gradle` 新增 `BATTLE_HOST`（默认 `10.0.2.2`）与 `BATTLE_PORT`（8888）两个构建字段，真机用 `-PbattleHost=<局域网IP>`。
+- 协议、启动与排错见 [docs/实验五联机对战.md](docs/实验五联机对战.md)。
+- 验证：新增 `BattleServerTest` 三个用例用真实 socket 运行通过（配对、分数转发、单方阵亡不结算、双方阵亡裁决、掉线通知、单人 JOIN 不自配对）；`app` 全部源文件用真实 Android API 30 与 34 的 `android.jar` 编译通过。APK 构建与双设备联调需在装有 Android SDK 的机器上执行。
 
 ### 自动连接云榜与单机成绩
 

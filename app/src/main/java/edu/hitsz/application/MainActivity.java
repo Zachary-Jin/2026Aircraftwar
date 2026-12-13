@@ -22,6 +22,7 @@ public class MainActivity extends Activity {
         Screens.insets(this);
         findViewById(R.id.rank).setOnClickListener(v -> startActivity(new Intent(this, RankActivity.class)
                 .putExtra("openCloud", Boolean.TRUE.equals(online))));
+        findViewById(R.id.battle).setOnClickListener(v -> startActivity(new Intent(this, BattleActivity.class)));
         Switch music = findViewById(R.id.music);
         music.setChecked(getSharedPreferences("settings", MODE_PRIVATE).getBoolean("music", true));
         music.setOnCheckedChangeListener((button, enabled) ->

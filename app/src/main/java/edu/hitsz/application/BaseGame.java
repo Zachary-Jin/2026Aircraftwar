@@ -23,7 +23,11 @@ public final class BaseGame extends SurfaceView implements SurfaceHolder.Callbac
     private static final int WIDTH = Battlefield.WIDTH;
     private static final int HEIGHT = Battlefield.HEIGHT;
     public interface Listener { void onEvents(BattleFrame frame); }
+    /** 联机对战每帧回调一次分数；回调在绘制线程，页面自己节流。 */
+    public interface ScoreListener { void onScore(int score, int hp, boolean over); }
     private final Listener listener;
+    private volatile ScoreListener scoreListener;
+    private volatile boolean showHud = true;
     private final Game game;
     private final int background;
     private final AtomicReference<Point> target = new AtomicReference<>();
@@ -107,6 +111,10 @@ public final class BaseGame extends SurfaceView implements SurfaceHolder.Callbac
                 boolean wasBoss = frame != null && frame.boss();
                 frame = game.step();
                 BattleFrame snapshot = frame;
+                ScoreListener sink = scoreListener;
+                if (sink != null) {
+                    sink.onScore(snapshot.score(), snapshot.hp(), snapshot.result() != null);
+                }
                 if (snapshot.result() == null && (snapshot.boss() != wasBoss || !snapshot.sounds().isEmpty())) {
                     // 音频事件与页面暂停、恢复在同一主线程执行，绘制线程只交付快照。
                     audioHandler.post(() -> playAudio(snapshot));
@@ -126,6 +134,16 @@ public final class BaseGame extends SurfaceView implements SurfaceHolder.Callbac
             }
             SystemClock.sleep(Math.max(1, Battlefield.STEP_MS - (SystemClock.uptimeMillis() - start)));
         }
+    }
+
+    /** 联机对战页注册分数回调；不注册时不影响单机流程。 */
+    public void setScoreListener(ScoreListener listener) {
+        this.scoreListener = listener;
+    }
+
+    /** 联机对战页隐藏画布自带的"得分/生命/游戏结束"，改由页面叠加显示比分与血量。 */
+    public void setShowHud(boolean showHud) {
+        this.showHud = showHud;
     }
 
     public void setActive(boolean active) {
@@ -201,14 +219,16 @@ public final class BaseGame extends SurfaceView implements SurfaceHolder.Callbac
             canvas.drawBitmap(bitmap, item.x() - bitmap.getWidth() / 2f,
                     item.y() - bitmap.getHeight() / 2f, paint);
         }
-        paint.setColor(Color.WHITE);
-        paint.setTextSize(22);
-        paint.setShadowLayer(3, 1, 1, Color.BLACK);
-        canvas.drawText("得分 " + frame.score() + "     生命 " + frame.hp(), 14, 32, paint);
-        if (frame.result() != null) {
-            canvas.drawText("游戏结束", WIDTH / 2f - 44, HEIGHT / 2f, paint);
+        if (showHud) {
+            paint.setColor(Color.WHITE);
+            paint.setTextSize(22);
+            paint.setShadowLayer(3, 1, 1, Color.BLACK);
+            canvas.drawText("得分 " + frame.score() + "     生命 " + frame.hp(), 14, 32, paint);
+            if (frame.result() != null) {
+                canvas.drawText("游戏结束", WIDTH / 2f - 44, HEIGHT / 2f, paint);
+            }
+            paint.clearShadowLayer();
         }
-        paint.clearShadowLayer();
         canvas.restore();
     }
 }

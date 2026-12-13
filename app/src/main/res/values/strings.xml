@@ -24,4 +24,14 @@
     <string name="cloud_connected">云榜已连接</string>
     <string name="cloud_offline">单机模式 · 成绩保存在本机</string>
     <string name="cloud_local_fallback">云榜暂时不可用，已切换到本地榜</string>
+    <string name="battle">联机对战</string>
+    <string name="battle_back">返回首页</string>
+    <string name="battle_retry">重试</string>
+    <string name="battle_connecting">正在连接对战服务器…</string>
+    <string name="battle_hud">你 %1$d · 生命 %2$d　　对手 %3$d</string>
+    <string name="battle_result">最终 你 %1$d : %2$d 对手 · %3$s</string>
+    <string name="battle_win">你赢了</string>
+    <string name="battle_lose">你输了</string>
+    <string name="battle_draw">平局</string>
+    <string name="battle_left">对手已离开</string>
 </resources>

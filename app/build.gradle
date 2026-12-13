@@ -14,6 +14,10 @@ android {
         def url = providers.gradleProperty('scoresUrl').getOrElse('https://localhost:8443')
         if (new URI(url).scheme != 'https') throw new GradleException('云榜地址必须使用 HTTPS')
         buildConfigField 'String', 'SCORES_URL', groovy.json.JsonOutput.toJson(url)
+        // 对战服务地址：模拟器用 10.0.2.2 访问宿主机，真机改为电脑的局域网 IP。
+        def battleHost = providers.gradleProperty('battleHost').getOrElse('10.0.2.2')
+        buildConfigField 'String', 'BATTLE_HOST', groovy.json.JsonOutput.toJson(battleHost)
+        buildConfigField 'int', 'BATTLE_PORT', '8888'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
