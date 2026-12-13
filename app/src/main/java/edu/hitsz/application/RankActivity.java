@@ -48,6 +48,9 @@ public class RankActivity extends Activity {
         ((RadioGroup) findViewById(R.id.source)).setOnCheckedChangeListener((group, id) -> {
             local = id == R.id.local; page = 0; load();
         });
+        if (getIntent().getBooleanExtra("openCloud", false)) {
+            ((RadioGroup) findViewById(R.id.source)).check(R.id.cloud);
+        }
         findViewById(R.id.previous).setOnClickListener(v -> { if (page > 0) page--; load(); });
         findViewById(R.id.next).setOnClickListener(v -> { page++; load(); });
         findViewById(R.id.refresh).setOnClickListener(v -> { UploadWorker.recover(this, true); load(); });
@@ -86,7 +89,13 @@ public class RankActivity extends Activity {
                 });
             } catch (Exception error) {
                 runOnUiThread(() -> {
-                    if (current == request && !isDestroyed()) status.setText(device ? "本地读取失败，请重试" : "云榜连接失败，可查看本地榜或重试");
+                    if (current != request || isDestroyed()) return;
+                    if (device) {
+                        status.setText("本地读取失败，请重试");
+                    } else {
+                        ((RadioGroup) findViewById(R.id.source)).check(R.id.local);
+                        Toast.makeText(this, R.string.cloud_local_fallback, Toast.LENGTH_SHORT).show();
+                    }
                 });
             }
         });

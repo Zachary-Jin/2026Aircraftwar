@@ -18,6 +18,9 @@
             <Button android:id="@+id/hard" android:layout_width="match_parent" android:layout_height="52dp"
                 android:text="@string/hard" />
             <Button android:id="@+id/rank" android:layout_width="match_parent" android:layout_height="52dp" android:text="@string/leaderboard" />
+            <TextView android:id="@+id/cloud_status" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:layout_gravity="center_horizontal"
+                android:text="@string/cloud_checking" android:textColor="#DFECF5" android:textSize="14sp" />
             <Switch android:id="@+id/music" android:layout_width="match_parent" android:layout_height="56dp"
                 android:text="@string/sound_setting" android:textColor="#FFFFFF" android:textSize="16sp" />
         </LinearLayout>

@@ -1,93 +1,37 @@
-# NewAircraftwar
+# 飞机大战 · Android 版
 
-将 Java/Swing 版《飞机大战》迁移到 Android。目标是交付竖屏触控射击、三档单机难度、本地与联网排行榜，以及双人实时分数对战。
+由 Java 桌面版迁移的竖屏射击游戏，包含实验一至四的成果。玩家可以选择简单、普通或困难模式，拖动英雄机躲避敌机和子弹，自动射击，拾取补给。每个难度都有独立的排行榜。
 
-*An Android migration of a Java/Swing aircraft shooter for a software construction course.*
+## 开始一局
 
-[开发状态](#开发状态) · [Quick Start](#quick-start) · [版本对照](#版本对照) · [变更记录](#变更记录) · [English](#english)
+用 Android Studio 打开仓库根目录，完成 Gradle 同步后，选择 `app` 和 Android 11（API 30）或更高版本的设备，点击 ▶ 运行。项目使用 Android SDK 36 编译。
 
-[迁移任务书](docs/迁移计划与任务书.md) · [小组分工与验收](docs/分工与验收.md) · [AI 使用日志](docs/AI使用日志.md)
+首页可开关音乐与音效。选择难度即开局，切到后台会暂停战斗。结算时输入昵称并保存，即可查看本局成绩。
 
-## 开发状态
+## 成绩与云榜
 
-本分支交付实验一至四。根目录可直接作为 Android Studio 工程打开，原桌面版保留作玩法对照。
-
-| 模块 | 当前进度 |
+| 游戏状态 | 保存成绩后 |
 | --- | --- |
-| 桌面对照基线 | 已入仓。包括三档难度、敌机与道具、音效和本地 CSV 排行榜。[固定基线 47c577c](https://github.com/Zachary-Jin/AircraftWar/tree/47c577c66776147cd3a47da75eadef87fc41e9b5) |
-| Java 战斗内核 | core 已接入五种弹道、实体工厂、碰撞、计分、冰冻与火力时限。 |
-| Android 客户端 | 已实现难度与声音设置首页、三档地图、暂停恢复及结算重开。 |
-| 存储与网络 | SQLiteOpenHelper 保存本地成绩（`rank.db`），WorkManager 重试上传，Spring Boot/H2 提供 HTTPS 分难度云榜。双人比分对战列入实验五。 |
+| 首页显示“云榜已连接”，保存时服务可用 | 成绩先写入本地榜，上传成功后标为“已同步”，其他连接同一服务的设备可以在对应难度的云榜查看。 |
+| 单机开局，或保存时云榜已断开 | 成绩标为“仅本地”。恢复连接后，这一局仍只显示在本机。 |
 
-## Quick Start
+Android Studio 模拟器会自动检测电脑上的云榜。需要在 Windows 上开启服务时，双击项目根目录的 [启动云榜.cmd](启动云榜.cmd)，保持服务窗口打开即可。调试 APK 和服务使用同一工程目录生成的证书。
 
-### Android 客户端
+## 代码入口
 
-用 Android Studio Panda 打开仓库根目录，选择 app 与 API 30 或更高的设备。构建使用 Gradle 9.2.1、AGP 9.0.0、SDK 36 和 JDK 17 或以上（本机使用 Panda 自带 JBR 21）。
-
-```powershell
-.\gradlew.bat :app:assembleDebug
-.\gradlew.bat :app:installDebug
-```
-
-调试包输出到 `app/build/outputs/apk/debug/app-debug.apk`。
-
-### 单独启动云榜（Windows）
-
-打开模拟器，在项目根目录双击 [启动云榜.cmd](启动云榜.cmd)。看到“云榜已就绪”或“云榜已经运行”后，打开游戏的“排行榜”，选择“云榜”和本局难度。首次启动服务的窗口需保持打开，按 Ctrl+C 停止服务。
-
-脚本会为当前在线的模拟器或 USB 调试设备设置 8443 端口转发。模拟器后启动或重新连接时，再双击一次即可补上转发。单机游戏和本地榜可以直接在应用里使用。
-
-### Windows 课堂演示
-
-在 Android Studio 的 Device Manager 启动 API 30 以上的模拟器，或连接一部开启 USB 调试的手机。打开项目根目录的 PowerShell，执行：
-
-```powershell
-.\scripts\课堂演示.ps1
-```
-
-若有多台设备，用 `-Device emulator-5554` 指定其中一台。脚本运行内核测试，安装 APK，将设备 8443 端口转发到电脑，然后打开首页并启动 HTTPS 服务。看到 Tomcat 的 8443 启动日志后可验收云榜。保留这个终端，Ctrl+C 结束服务。音乐开关控制整局，主页可进入三档难度或直接查榜。
-
-**双设备。** 保持第一台的服务运行。用 SDK 的 adb 在第二台设备安装同一个 APK，并单独设置转发。两台设备在云榜中选择相同难度，点击刷新可见同一排名。
-
-```powershell
-$adb = "$env:LOCALAPPDATA/Android/Sdk/platform-tools/adb.exe"
-& $adb devices
-& $adb -s emulator-5556 install -r app/build/outputs/apk/debug/app-debug.apk
-& $adb -s emulator-5556 reverse tcp:8443 tcp:8443
-```
-
-**分开运行。** `.\gradlew.bat :server:test` 检查同局并发去重、分难度查询、分页排序和内容冲突。`.\gradlew.bat :core:test` 检查碰撞、计分、冻结和重新开局。`.\gradlew.bat :server:run` 启动服务，健康检查路径为 `GET /health`。服务绑定电脑回环地址，云榜数据保存在 `server/data/`。手机成绩保存在应用私有目录的 `databases/rank.db`。
-
-**成绩同步。** 结算页输入昵称并保存后，即可离线查本地榜。覆盖安装旧版时，首次打开会将原 `scores.db` 的成绩和同步状态导入 `rank.db`。联网后 WorkManager 重试，也可点“刷新并重试”。按本局 UUID 去重，同分按服务端提交时间升序排列。删除只影响本机选中的记录，已经上传的成绩会继续显示在云榜。
-
-**HTTPS 配置。** 默认调试地址为 `https://localhost:8443`。Gradle 在本机生成开发证书和私钥，调试 APK 仅对 localhost 信任该证书。第一次构建或清理 server/build 后，安装同次构建的 APK。使用已部署的 HTTPS 服务时，可用 `-PscoresUrl=https://你的域名` 构建，远端域名使用系统受信证书。
-
-### 运行桌面对照基线
-
-需要 JDK 11 或更高版本、Maven 和桌面图形环境。从仓库根目录执行。
-
-```bash
-git clone https://github.com/Zachary-Jin/2026Aircraftwar.git
-cd 2026Aircraftwar
-mvn test
-java -cp target/classes edu.hitsz.application.Main
-```
-
-桌面版用鼠标拖动英雄机并自动射击。资源按相对路径加载，请保持运行目录为仓库根目录。[原桌面工程](https://github.com/Zachary-Jin/AircraftWar)
-
-## 版本对照
-
-| 能力 | 桌面基线 | 安卓目标 |
-| --- | --- | --- |
-| 操作与绘制 | 鼠标、Swing 窗口 | 触控与竖屏适配，Canvas 按状态快照绘制 |
-| 战斗循环 | 桌面定时器和面板 | 每局独立的 Java 内核，以 40 ms 固定步长更新 |
-| 结算与存储 | 结算弹窗、按难度分开的 CSV | 单局生成一次结算结果，SQLite 保存成绩 |
-| 联网能力 | 单机游戏和本地榜单 | 云榜按对局 ID 去重。实验五计划使用共同刷怪脚本比拼分数 |
-
-[比较桌面原始提交与当前 master](https://github.com/Zachary-Jin/2026Aircraftwar/compare/c11d558...master)
+| 模块 | 从哪里读起 |
+| --- | --- |
+| [app](app/) | [BaseGame](app/src/main/java/edu/hitsz/application/BaseGame.java) 处理触控和逐帧绘制。[RankActivity](app/src/main/java/edu/hitsz/application/RankActivity.java) 读取本地榜或云榜。 |
+| [core](core/) | [Game](core/src/main/java/edu/hitsz/application/Game.java) 推进每一帧的战斗，处理开火、移动、碰撞和计分。 |
+| [server](server/) | [ScoresController](server/src/main/java/edu/hitsz/server/ScoresController.java) 提供成绩上传和分难度分页查询，使用 H2 保存云榜。 |
 
 ## 变更记录
+
+### 自动连接云榜与单机成绩
+
+首页自动检测云榜，Android Studio 调试模拟器可直接连接宿主电脑上的服务。单机局写入本地榜并标为“仅本地”。联网局在保存时再次检测服务，连接中断时也只存本地。
+
+API 30 模拟器已验证无端口转发时的自动连接、联网成绩上传和查询，以及关闭服务后的单机保存。应用重启、服务恢复和手动刷新后，单机记录仍仅存在本地榜。Debug APK 构建通过，4 项内核测试和 2 项服务端测试通过。
 
 ### 成员补丁复核与覆盖安装
 
@@ -142,18 +86,6 @@ SurfaceView 子线程绘制逻辑战场，API 30 上成功安装启动，截图�
 
 核对四份指导书及桌面模块，确认 A 提供原工程，完成任务书、两项网络设计及 A/B 课堂分工。已逐项核对实验一要求。
 
-### 桌面基线与安卓迁移启动
-
-- **桌面基线** 修复撞机漏判、单发重复命中、重复冰冻和 CSV 坏行中断读取。
-- **安卓进度** 本地纯 Java 原型已完成不射击、直射、双发直射、散射和环射。5 项内核测试与 30 组新旧弹道对照通过。
-- **仓库文档** 将开发状态、Quick Start 和版本对照集中到本页，在 `AGENTS.md` 中登记提交记录约定。仓库内 4 项桌面测试通过，已核对桌面入口与资源路径。
-
 ### 提交记录约定
 
 每次提交都在本 README 的「变更记录」追加一条，最新记录放在最上方。写明版本或开发阶段、实际改动及验证结果。涉及版本、模块状态、依赖或运行命令时，同一提交同步更新对应章节。验证范围按实际执行情况记录。
-
-## English
-
-This project ports a desktop aircraft shooter to Android. The migration starts with a standalone Java combat core, followed by touch controls, rendering, local scores, a cloud leaderboard, and two-player score challenges.
-
-The repository includes the desktop baseline and an Android app. See Quick Start for the build and installation commands.

@@ -26,5 +26,6 @@ tasks.matching { it.name == 'preDebugBuild' }.configureEach { dependsOn ':server
 
 dependencies {
     implementation project(':core')
+    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
     implementation 'androidx.work:work-runtime:2.10.2'
 }

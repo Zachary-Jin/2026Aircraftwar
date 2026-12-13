@@ -37,6 +37,7 @@ final class RankAdapter extends BaseAdapter {
         ((TextView) row.findViewById(R.id.points)).setText(row.getResources().getString(R.string.points, e.score));
         String time = format.format(new Date(e.endedAt));
         if (local) time += switch (e.syncState) {
+            case ScoreEntry.LOCAL_ONLY -> " · 仅本地";
             case ScoreEntry.SYNCED -> " · 已同步";
             case ScoreEntry.REJECTED -> " · 提交被拒";
             default -> " · 待同步";

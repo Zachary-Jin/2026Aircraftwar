@@ -12,5 +12,5 @@ public class ScoreEntry {
     public int score;
     public long endedAt;
     public int syncState;
-    public static final int PENDING = 0, SYNCED = 1, REJECTED = 2;
+    public static final int PENDING = 0, SYNCED = 1, REJECTED = 2, LOCAL_ONLY = 3;
 }

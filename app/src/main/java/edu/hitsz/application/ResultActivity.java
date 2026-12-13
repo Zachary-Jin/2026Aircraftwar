@@ -42,12 +42,14 @@ public class ResultActivity extends Activity {
         entry.endedReason = getIntent().getStringExtra("endedReason");
         entry.score = score;
         entry.nickname = name;
-        entry.syncState = ScoreEntry.PENDING;
-        // 先写本机，再安排联网任务；重复进入结算页也只保留同一局成绩。
+        boolean onlineRound = getIntent().getBooleanExtra(GameActivity.EXTRA_ONLINE_ROUND, false);
+        // 单机局始终只存本地。联网局在保存前再次确认服务可达，覆盖中途断线。
         ScoreDatabase.IO.execute(() -> {
             try {
+                boolean upload = onlineRound && CloudScores.isAvailable();
+                entry.syncState = upload ? ScoreEntry.PENDING : ScoreEntry.LOCAL_ONLY;
                 ScoreDatabase.get(this).scores().insert(entry);
-                UploadWorker.schedule(getApplicationContext(), entry.runId, false);
+                if (upload) UploadWorker.schedule(getApplicationContext(), entry.runId, false);
                 runOnUiThread(() -> {
                     if (isFinishing() || isDestroyed()) return;
                     startActivity(new Intent(this, RankActivity.class).putExtra("difficulty", level.name()));

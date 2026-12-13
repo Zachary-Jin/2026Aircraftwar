@@ -106,3 +106,4 @@ development.properties
 !server/src/main/resources/application.properties
 !gradle.properties
 /server/data/
+/docs/

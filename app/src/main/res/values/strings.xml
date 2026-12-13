@@ -20,4 +20,8 @@
     <string name="delete_score">删除</string>
     <string name="round_score">%1$s · 得分 %2$d</string>
     <string name="points">%1$d 分</string>
+    <string name="cloud_checking">正在连接云榜…</string>
+    <string name="cloud_connected">云榜已连接</string>
+    <string name="cloud_offline">单机模式 · 成绩保存在本机</string>
+    <string name="cloud_local_fallback">云榜暂时不可用，已切换到本地榜</string>
 </resources>
